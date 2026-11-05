@@ -492,21 +492,21 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16
           <span class="funit-rb" style="color:var(--muted2)">auto</span>
         </div>
 
-        <div class="frow" id="rowTgtYTDMonth">
+        <div class="frow" id="rowTgtYTDMonth" style="display:none">
           <span class="flabel">Target YTD Kum<small>Auto akumulasi MTD lalu</small></span><span class="fsep">:</span>
           <span class="frp">Rp</span>
           <input class="finp ro" id="sales_tgt_ytd_month" readonly tabindex="-1">
           <span class="funit-rb" style="color:var(--muted2)">auto</span>
         </div>
 
-        <div class="frow" id="rowTgtMTDKum">
+        <div class="frow" id="rowTgtMTDKum" style="display:none">
           <span class="flabel">Target MTD Kum<small>Dari supervisor</small></span><span class="fsep">:</span>
           <span class="frp">Rp</span>
           <input class="finp ro" id="sales_tgt_mtd_kum" readonly tabindex="-1">
           <span class="funit-rb" style="color:var(--muted2)">auto</span>
         </div>
 
-        <div class="frow" id="rowTgtYTDBulan">
+        <div class="frow" id="rowTgtYTDBulan" style="display:none">
           <span class="flabel">Target YTD Bulan Ini<small>Dari supervisor</small></span><span class="fsep">:</span>
           <span class="frp">Rp</span>
           <input class="finp ro" id="sales_tgt_ytd_bulan" readonly tabindex="-1">
@@ -542,14 +542,14 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16
           </div>
         </div>
 
-        <div class="frow">
+        <div class="frow" style="display:none">
           <span class="flabel">Growth YTD<small>= Sales MTD bulan ini</small></span><span class="fsep">:</span>
           <div class="fdouble">
             <input class="finp auto-blue" id="sales_ytd_val" readonly tabindex="-1">
             <input class="finp auto-blue" id="sales_ytd_pct" readonly tabindex="-1">
           </div>
         </div>
-        <div class="frow">
+        <div class="frow" style="display:none">
           <span class="flabel">Growth YTD Kumulatif<small>Akumulasi s/d bulan ini</small></span><span class="fsep">:</span>
           <div class="fdouble">
             <input class="finp auto-blue" id="sales_ytd_kum_val" readonly tabindex="-1">
@@ -658,7 +658,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16
 </div>
 
 <script>
-var GAS_URL = 'https://script.google.com/macros/s/AKfycbzuzjWtKSBAvV2euXi8X1sJOIHcisNySDQOum8KleNyYvmqKUC51FwN0iOzSJ1ncTkh/exec';
+var GAS_URL = 'https://script.google.com/macros/s/AKfycbyiQm4E5tA4480gGsr4igPpb9vyfo2QTTYYp0homSLmBTazvxf5O7jy-du9oQsEBDWZ/exec';
 
 var KODE      = ['S005','S016','S017','S018','S019','S120','S121'];
 var HARI_NAMA = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -1675,9 +1675,7 @@ function genWASalesman(){
     '   Target Month   : '+fR(tgtMonth)+'\n'+
     '   Target Day     : '+fR(tgtDay)+'\n'+
     '   Sales Hi       : '+fR(sHi)+' / '+sHiPct+'\n'+
-    '   Sales MTD      : '+fR(sMTD)+' / '+sMTDPct+'\n'+
-    '   Growth YTD     : '+fR(sYTD)+' / '+sYTDPct+'\n'+
-    '   YTD Kumulatif  : '+fR(parseFloat(p.sales_ytd_kum_val)||0)+' / '+(p.sales_ytd_kum_pct||'-')+'\n\n'+
+    '   Sales MTD      : '+fR(sMTD)+' / '+sMTDPct+'\n\n'+
     '➫ *OD / COLLECTION*\n'+
     '   Target Coll/EAR : '+fR(odTgt)+'\n'+
     '   Realisasi/CD    : '+fR(odReal)+'\n'+
@@ -1952,8 +1950,7 @@ function genWARiwayat(idx){
     '   Target Month : '+fR(d.tgtM)+'\n'+
     '   Target Day   : '+fR(d.tgtD)+'\n'+
     '   Sales Hi     : '+fR(d.sHi)+' / '+d.sHiP+'\n'+
-    '   Sales MTD    : '+fR(d.sMTD)+' / '+d.sMTP+'\n'+
-    '   Growth YTD   : '+fR(d.sYTD)+' / '+d.sYTP+'\n\n'+
+    '   Sales MTD    : '+fR(d.sMTD)+' / '+d.sMTP+'\n\n'+
     '➫ *OD / COLLECTION*\n'+
     '   Target Coll/EAR : '+fR(d.odTgt)+'\n'+
     '   Realisasi/CD    : '+fR(d.odRl)+'\n'+

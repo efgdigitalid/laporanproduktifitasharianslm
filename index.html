@@ -243,13 +243,19 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16
       </div>
       <h2 style="font-size:16px;font-weight:700;margin-bottom:6px">Masukkan PIN</h2>
       <p style="font-size:12px;color:var(--muted2);margin-bottom:20px">
-        PIN 4 angka untuk kode <span id="pinKodeLabel" style="color:var(--accent);font-weight:700"></span></p>
+        PIN 6 angka untuk kode <span id="pinKodeLabel" style="color:var(--accent);font-weight:700"></span></p>
       <!-- PIN dots -->
-      <div style="display:flex;justify-content:center;gap:14px;margin-bottom:24px">
+      <div style="display:flex;justify-content:center;gap:10px;margin-bottom:12px">
         <div class="pin-dot" id="dot0"></div>
         <div class="pin-dot" id="dot1"></div>
         <div class="pin-dot" id="dot2"></div>
         <div class="pin-dot" id="dot3"></div>
+        <div class="pin-dot" id="dot4"></div>
+        <div class="pin-dot" id="dot5"></div>
+      </div>
+      <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:14px;min-height:30px">
+        <span id="pinPeek" style="font-size:20px;font-weight:800;letter-spacing:7px;color:var(--text)"></span>
+        <button type="button" id="pinEye" onclick="pinToggleEye()" aria-label="Lihat PIN" style="background:none;border:none;font-size:22px;cursor:pointer;padding:2px 6px">👁️</button>
       </div>
       <!-- Numpad -->
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:280px;margin:0 auto 16px">
@@ -276,13 +282,13 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16
       <div id="gantiPinWrap" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
         <div style="font-size:10px;font-weight:700;color:var(--muted2);letter-spacing:.5px;
           text-transform:uppercase;margin-bottom:8px">Ganti PIN Saya</div>
-        <input type="password" inputmode="numeric" maxlength="4" id="gpLama"
-          placeholder="PIN lama (4 angka)"
+        <input type="password" inputmode="numeric" maxlength="6" id="gpLama"
+          placeholder="PIN lama"
           style="width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;
             padding:9px 12px;color:var(--text);font-family:var(--font);font-size:14px;
             font-weight:700;outline:none;text-align:center;letter-spacing:4px;margin-bottom:8px">
-        <input type="password" inputmode="numeric" maxlength="4" id="gpBaru"
-          placeholder="PIN baru (4 angka)"
+        <input type="password" inputmode="numeric" maxlength="6" id="gpBaru"
+          placeholder="PIN baru (6 angka)"
           style="width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;
             padding:9px 12px;color:var(--text);font-family:var(--font);font-size:14px;
             font-weight:700;outline:none;text-align:center;letter-spacing:4px;margin-bottom:8px">
@@ -617,6 +623,23 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16
           <input class="finp auto-orange" id="od_overdue" readonly tabindex="-1"><span class="funit">%</span>
         </div>
         <div class="val-msg" id="vmOD"></div>
+
+        <!-- ARGS2: upload AR Aging Detail -> POD otomatis -->
+        <div id="args2Box" style="margin:14px 0 6px;padding:12px;border:1.5px dashed var(--border);border-radius:12px;background:var(--bg)">
+          <div style="font-size:11px;font-weight:800;color:var(--orange);letter-spacing:1px">ARGS2 — AR AGING DETAIL</div>
+          <div style="font-size:11px;color:var(--muted2);line-height:1.6;margin:4px 0 10px">Upload PDF ARGS2. Outlet milik kode Anda yang masih punya tagihan jatuh tempo otomatis masuk ke POD di bawah.</div>
+          <input type="password" id="args2Pass" placeholder="Password Upload dari supervisor" autocomplete="off"
+            style="width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);background:var(--card);color:var(--text);font-size:13px;margin-bottom:8px">
+          <label for="args2File" id="args2Drop" style="display:block;border:2px dashed var(--border);border-radius:12px;padding:16px 10px;text-align:center;cursor:pointer;background:var(--card)">
+            <div style="font-size:24px">📄</div>
+            <div style="font-size:12px;font-weight:700;color:var(--text)">Tarik PDF ARGS2 ke sini atau ketuk untuk memilih</div>
+          </label>
+          <input type="file" id="args2File" accept=".pdf,application/pdf" style="display:none" onchange="args2Pilih(this.files); this.value=''">
+          <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);margin-top:8px;cursor:pointer">
+            <input type="checkbox" id="args2Cur" style="width:16px;height:16px"> Sertakan juga yang belum jatuh tempo
+          </label>
+          <div id="args2Status" style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6;display:none"></div>
+        </div>
 
         <!-- POD OUTLET -->
         <div style="margin-top:4px">
@@ -970,11 +993,17 @@ function backDariPin(){
   pinBuffer = '';
 }
 
+var pinLihat = false;
+function pinToggleEye(){
+  pinLihat = !pinLihat;
+  document.getElementById('pinEye').textContent = pinLihat ? '🙈' : '👁️';
+  updatePinDots();
+}
 function pinInput(digit){
-  if(pinBuffer.length >= 4) return;
+  if(pinBuffer.length >= 6) return;
   pinBuffer += digit;
   updatePinDots();
-  if(pinBuffer.length === 4) setTimeout(pinSubmit, 200);
+  if(pinBuffer.length === 6) setTimeout(pinSubmit, 200);
 }
 
 function pinClear(){
@@ -983,20 +1012,21 @@ function pinClear(){
 }
 
 function updatePinDots(){
-  for(var i=0;i<4;i++){
+  for(var i=0;i<6;i++){
     var dot = document.getElementById('dot'+i);
     dot.classList.toggle('filled', i < pinBuffer.length);
     dot.classList.remove('error');
   }
+  var pk = document.getElementById('pinPeek'); if(pk) pk.textContent = pinLihat ? pinBuffer : '';
 }
 
 function pinShake(){
-  for(var i=0;i<4;i++) document.getElementById('dot'+i).classList.add('error');
+  for(var i=0;i<6;i++) document.getElementById('dot'+i).classList.add('error');
   setTimeout(function(){ pinBuffer=''; updatePinDots(); },800);
 }
 
 function pinSubmit(){
-  if(pinBuffer.length < 4){ alert('Masukkan 4 angka PIN'); return; }
+  if(pinBuffer.length < 4){ alert('Masukkan PIN (6 angka)'); return; }   // 4 angka masih diterima untuk PIN lama
   setLoader('Verifikasi PIN...');
   fetch(GAS_URL, {
     method:'POST',
@@ -1027,9 +1057,8 @@ function toggleGantiPin(){
 function doGantiPin(){
   var pinLama = document.getElementById('gpLama').value.trim();
   var pinBaru = document.getElementById('gpBaru').value.trim();
-  if(pinLama.length!==4||isNaN(pinLama)||pinBaru.length!==4||isNaN(pinBaru)){
-    alert('PIN harus 4 angka'); return;
-  }
+  if(!/^\d{4,6}$/.test(pinLama)){ alert('PIN lama harus 4-6 angka'); return; }
+  if(!/^\d{6}$/.test(pinBaru)){ alert('PIN baru harus 6 angka'); return; }
   setLoader('Menyimpan PIN baru...');
   fetch(GAS_URL, {
     method:'POST',
@@ -1363,6 +1392,7 @@ function showBannerGreen(msg){
 // ── HELPERS ──
 function parseN(s){
   var str = String(s||'').trim();
+  var neg = /^[-\u2212]/.test(str);          // angka negatif (mis. OD Value -4.840)
   // Hapus karakter non-numerik kecuali titik dan koma
   str = str.replace(/[^0-9.,]/g,'');
   // Format Indonesia: titik = pemisah ribuan, koma = desimal
@@ -1377,13 +1407,14 @@ function parseN(s){
     }
   }
   str = str.replace(/,/g,'.');
-  return parseFloat(str)||0;
+  var hasil = parseFloat(str)||0;
+  return (neg && hasil) ? -hasil : hasil;
 }
 function n(id){ return parseN((document.getElementById(id)||{value:''}).value); }
 function fmtAngka(v){ return Math.round(parseFloat(v)||0).toLocaleString('id-ID'); }
 function setPct(id, num, den){
   var el=document.getElementById(id); if(!el) return;
-  el.value = (den>0&&num>=0) ? ((num/den)*100).toFixed(1)+'%' : '';
+  el.value = (den>0&&!isNaN(num)) ? ((num/den)*100).toFixed(1)+'%' : '';
 }
 function setRp(id, val){
   var el=document.getElementById(id); if(!el) return;
@@ -1493,8 +1524,8 @@ function calcOD(){
   var target = n('od_target')    * rb;
   var real   = n('od_realisasi') * rb;
   setPct('od_collection', real, target);
-  var odVal  = target > 0 ? Math.max(0, target - real) : 0;
-  document.getElementById('od_value').value = odVal > 0 ? fmtAngka(Math.round(odVal/1000)) : '';
+  var odVal  = (target > 0 || real > 0) ? target - real : 0;      // negatif = pembayaran melebihi target (boleh)
+  document.getElementById('od_value').value = (target > 0 || real > 0) ? fmtAngka(Math.round(odVal/1000)) : '';
   setPct('od_overdue', odVal, target);
   if(target||real){
     var cp = target > 0 ? ((real/target)*100).toFixed(1) : '-';
@@ -1546,7 +1577,7 @@ function submitForm(){
 
   var odTgt   = n('od_target')    * rb;
   var odReal  = n('od_realisasi') * rb;
-  var odVal   = odTgt > 0 ? Math.max(0, odTgt - odReal) : 0;
+  var odVal   = (odTgt > 0 || odReal > 0) ? odTgt - odReal : 0;
   var odColl  = odTgt > 0 ? ((odReal/odTgt)*100).toFixed(1)+'%' : '';
   var odOver  = odTgt > 0 ? ((odVal/odTgt)*100).toFixed(1)+'%'  : '';
 
@@ -1589,10 +1620,17 @@ function submitForm(){
     od_target:    String(odTgt),
     od_realisasi: String(odReal),
     od_collection:odColl,
-    od_value:     String(n('od_value')    * rb),
-    od_overdue:v('od_overdue'),
+    od_value:     String(odVal),
+    od_overdue:odOver,
     // POD — jumlah juga dalam ribuan, konversi
-    pod_outlets: getPodData().map(function(p){ return {toko:p.toko, jumlah:String(parseFloat(p.jumlah||0)*rb), keterangan:p.keterangan}; }),
+    pod_outlets: getPodData().map(function(p){
+      var o = {toko:p.toko, jumlah:String(parseFloat(p.jumlah||0)*rb), keterangan:p.keterangan};
+      if(p.src === 'args2'){            // detail dari ARGS2 ikut tersimpan (dipakai laporan Excel)
+        o.src='args2'; o.kode=p.kode; o.order=p.order; o.due=p.due; o.invoice=p.invoice; o.cur=p.cur;
+        o.b17=p.b17; o.b830=p.b830; o.b3160=p.b3160; o.b6190=p.b6190; o.b91360=p.b91360; o.b360=p.b360;
+      }
+      return o;
+    }),
     is_valid: true
   };
   fetch(GAS_URL,{method:'POST',body:JSON.stringify(payload)})
@@ -1664,7 +1702,7 @@ function genWASalesman(){
   var sYTDPct  = tgtYTD>0   ? (sYTD/tgtYTD*100).toFixed(1)+'%'  : p.sales_ytd_pct || '-';
   var odTgt    = parseFloat(p.od_target)||0;
   var odReal   = parseFloat(p.od_realisasi)||0;
-  var odVal    = odTgt>0 ? Math.max(0,odTgt-odReal) : (parseFloat(p.od_value)||0);
+  var odVal    = odTgt>0 ? odTgt-odReal : (parseFloat(p.od_value)||0);
   var collPct  = odTgt>0 ? (odReal/odTgt*100).toFixed(1)+'%' : p.od_collection||'-';
   var odPct    = odTgt>0 ? (odVal/odTgt*100).toFixed(1)+'%'  : p.od_overdue||'-';
 
@@ -1834,7 +1872,7 @@ function renderRiwayat(data){
     var odTgt = parseFloat(r['OD Target']||0);
     var odRl  = parseFloat(r['OD Realisasi']||0);
     var odCl  = r['OD Collection %']||'-';
-    var odVal = odTgt>0 ? Math.max(0,odTgt-odRl) : parseFloat(r['OD Value']||0);
+    var odVal = odTgt>0 ? odTgt-odRl : parseFloat(r['OD Value']||0);
     var odPct = odTgt>0 ? ((odVal/odTgt)*100).toFixed(1)+'%' : r['OD Overdue %']||'-';
 
     // POD
@@ -2052,7 +2090,15 @@ function getPodData(){
     var toko=((document.getElementById('pod_toko_'+id)||{}).value||'').trim();
     var jml=((document.getElementById('pod_jml_'+id)||{}).value||'').trim();
     var ket=((document.getElementById('pod_ket_'+id)||{}).value||'').trim();
-    if(toko||jml) result.push({toko:toko,jumlah:jml,keterangan:ket});
+    if(toko||jml){
+      var item={toko:toko,jumlah:jml,keterangan:ket};
+      if(row.dataset && row.dataset.args2){          // outlet dari ARGS2: simpan detail untuk laporan Excel
+        var b=[]; try{ b=JSON.parse(row.dataset.b||'[]'); }catch(e){}
+        item.src='args2'; item.kode=row.dataset.kode||''; item.order=row.dataset.order||''; item.due=row.dataset.due||''; item.invoice=row.dataset.invoice||'';
+        item.cur=Number(row.dataset.cur)||0; item.b17=b[0]||0; item.b830=b[1]||0; item.b3160=b[2]||0; item.b6190=b[3]||0; item.b91360=b[4]||0; item.b360=b[5]||0;
+      }
+      result.push(item);
+    }
   });
   return result;
 }
@@ -2247,6 +2293,118 @@ var ImporCore = (function(){
     return {jenis:j, tgl:/^\d{4}-\d{2}-\d{2}$/.test(data.tanggal||'') ? data.tanggal : '', found:found, anon:anon};
   }
 
+
+  // ================================================================
+  // ARGS2 — AR Aging Schedule DETAIL BY INVOICE (per salesman, per toko, per invoice)
+  // Dibaca berdasarkan POSISI KOLOM di PDF (Code | Name | Address | Phone | Order | Due | Invoice | ... | Current | 1-7 | 8-30 | 31-60 | 61-90 | 91-360 | >360 | Remark)
+  // ================================================================
+  var BLN = {Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+  function tglArgs(s){
+    var m = String(s).match(/^(\d{2})\/([A-Za-z]{3})\/(\d{4})$/);
+    return (m && BLN[m[2]]) ? m[3]+'-'+String(BLN[m[2]]).padStart(2,'0')+'-'+m[1] : '';
+  }
+  function numArgs(s){ var t = String(s).replace(/,/g,'').trim(); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN; }
+
+  // kelompokkan item teks 1 halaman menjadi baris: [{items:[[x,teks,lebar],...]}] dari atas ke bawah
+  function kelompokBaris(items){
+    var g = [];
+    items.forEach(function(it){
+      if(!String(it.str).trim()) return;
+      var y = Math.round(it.transform[5]), r = g.find(function(r){ return Math.abs(r.y-y) <= 3; });
+      if(!r){ r = {y:y, items:[]}; g.push(r); }
+      r.items.push([Math.round(it.transform[4]), String(it.str).trim(), it.width||0]);
+    });
+    return g.sort(function(a,b){ return b.y-a.y; }).map(function(r){ return {items:r.items.sort(function(a,b){ return a[0]-b[0]; })}; });
+  }
+
+  function parseArgs2(lines, kode){
+    var res = {ada:false, nama:'', asOf:'', cetak:'', rows:[], sub:null, dilewati:0};
+    var cur = null, xAddr = 132, xNum = 560, xOrderRef = 269;
+    lines.forEach(function(L){
+      var it = L.items;
+      // alamat panjang kadang menempel dengan tanggal order dalam 1 teks -> pisahkan
+      if(it.some(function(i){ return !tglArgs(i[1]) && /\s\d{2}\/[A-Za-z]{3}\/\d{4}$/.test(i[1]); })){
+        var it2 = [];
+        it.forEach(function(i){
+          var m = i[1].match(/^(.*\S)\s+(\d{2}\/[A-Za-z]{3}\/\d{4})$/);
+          if(m && tglArgs(m[2]) && !tglArgs(i[1])){ it2.push([i[0], m[1], i[2]]); it2.push([Math.max(i[0]+1, xOrderRef), m[2], 0]); }
+          else it2.push(i);
+        });
+        it = it2.sort(function(a,b){ return a[0]-b[0]; });
+      }
+      var txt = it.map(function(i){ return i[1]; }).join(' ').trim();
+      it.forEach(function(i){
+        if(/^\d{1,2}\/\d{1,2}\/20\d{2}$/.test(i[1]) && !res.cetak){ var p = i[1].split('/'); res.cetak = p[2]+'-'+p[0].padStart(2,'0')+'-'+p[1].padStart(2,'0'); }
+        if(/^20\d{2}-\d{2}-\d{2}$/.test(i[1]) && !res.asOf) res.asOf = i[1];
+      });
+      var h = txt.match(/^(S\d{3})\s*-\s*(.*)$/i);
+      if(h){ cur = h[1].toUpperCase(); if(cur === kode){ res.ada = true; res.nama = h[2].trim(); } return; }
+      if(/Route\s+Code\s+Name/i.test(txt)){ it.forEach(function(i){ if(i[1]==='Address') xAddr = i[0]; }); return; }
+      if(cur !== kode) return;
+      if(/^Sub\s*Total\s*By\s*Salesman/i.test(txt)){
+        var nn = it.map(function(i){ return numArgs(i[1]); }).filter(function(n){ return !isNaN(n); });
+        if(nn.length >= 8) res.sub = nn.slice(-8); return;
+      }
+      var dts = it.filter(function(i){ return tglArgs(i[1]); });
+      if(dts.length < 2) return;
+      xOrderRef = dts[0][0] >= 250 ? dts[0][0] : xOrderRef;
+      var xOrder = dts[0][0], kodeToko = '', nama = [], alamat = [], telp = '';
+      it.forEach(function(i){
+        if(i[0] >= xOrder - 2) return;
+        var s = i[1], x = i[0];
+        if(x < 35) return;                                         // kolom Route (mis. S01911)
+        if(!kodeToko && /^\d+$/.test(s) && x < 70){ kodeToko = s; return; }
+        if(x < xAddr - 3) nama.push(s);
+        else if(/^\d{1,16}$/.test(s) && x >= xAddr + 60) telp = s;
+        else alamat.push(s);
+      });
+      var nums = it.filter(function(i){ return i[0] >= xNum; }).map(function(i){ return numArgs(i[1]); }).filter(function(n){ return !isNaN(n); });
+      if(!kodeToko || nums.length !== 7){ res.dilewati++; return; }
+      var invoice = it.filter(function(i){ return i[0] > xOrder + 60 && i[0] < xOrder + 120 && /^\d+$/.test(i[1]); }).map(function(i){ return i[1]; })[0] || '';
+      var remark = it.filter(function(i){ return i[0] >= 930 && isNaN(numArgs(i[1])); }).map(function(i){ return i[1]; }).join(' ');
+      res.rows.push({kode:kodeToko, nama:nama.join(' '), alamat:alamat.join(' '), telp:telp, order:tglArgs(dts[0][1]), due:tglArgs(dts[1][1]),
+                     invoice:invoice, remark:remark, cur:nums[0], b:nums.slice(1)});
+    });
+    return res;
+  }
+
+  // pilih invoice yang masih menjadi tagihan: jatuh tempo & belum dibayar (nilai overdue > 0).
+  // NKR / credit note (nilai negatif) tidak ikut. sertakanCurrent=true: ikut yang belum jatuh tempo.
+  function podDariArgs2(res, opt){
+    opt = opt || {};
+    return res.rows.filter(function(r){
+      if(/NKR|CREDIT/i.test(r.remark)) return false;
+      var od = r.b.reduce(function(a,b){ return a+b; }, 0);
+      return od > 0 || (opt.sertakanCurrent && r.cur > 0);
+    }).map(function(r){
+      var od = r.b.reduce(function(a,b){ return a+b; }, 0);
+      return Object.assign({}, r, {total: od > 0 ? od : r.cur});
+    });
+  }
+
+  async function pdfReadItems(f){
+    await pastikanLib('pdf');
+    if(!workerUrl){
+      var w = await (await fetch(LIB.pdfWorker)).text();
+      workerUrl = URL.createObjectURL(new Blob([w], {type:'text/javascript'}));
+    }
+    pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+    var pdf = await pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise, lines = [];
+    for(var p=1; p<=pdf.numPages; p++){
+      var tc = await (await pdf.getPage(p)).getTextContent();
+      kelompokBaris(tc.items).forEach(function(l){ lines.push(l); });
+    }
+    return lines;
+  }
+  async function bacaArgs2(f, kode){
+    if(((f.name.split('.').pop()||'').toLowerCase()) !== 'pdf') throw new Error('ARGS2 harus berupa file PDF');
+    var lines = await pdfReadItems(f);
+    if(!lines.length) throw new Error('PDF tidak berisi teks (hasil scan belum didukung)');
+    if(!lines.some(function(l){ return /AR\s*AGING\s*SCHEDULE\s*DETAIL\s*BY\s*INVOICE/i.test(l.items.map(function(i){ return i[1]; }).join(' ')); }))
+      throw new Error('Ini bukan laporan ARGS2 (AR Aging Schedule Detail By Invoice)');
+    return parseArgs2(lines, kode);
+  }
+
   async function bacaFile(f, sel, ctx){
     var e = (f.name.split('.').pop()||'').toLowerCase();
     if(['xls','xlsx','xlsm','csv'].indexOf(e)>=0){
@@ -2304,7 +2462,7 @@ var ImporCore = (function(){
   function sumberDari(batch){ return ['ar','rps','exc'].filter(function(j){ return batch[j]; }).join(','); }
   function tanggalDari(batch){ var t = ''; ['ar','rps','exc'].forEach(function(j){ if(!t && batch[j] && batch[j].tgl) t = batch[j].tgl; }); return t; }
 
-  return {bacaFoto:bacaFoto, buatPrompt:buatPrompt, bacaBanyak:bacaBanyak, bacaFile:bacaFile, gabungkan:gabungkan, sumberDari:sumberDari, tanggalDari:tanggalDari,
+  return {parseArgs2:parseArgs2, podDariArgs2:podDariArgs2, bacaArgs2:bacaArgs2, kelompokBaris:kelompokBaris, tglArgs:tglArgs, bacaFoto:bacaFoto, buatPrompt:buatPrompt, bacaBanyak:bacaBanyak, bacaFile:bacaFile, gabungkan:gabungkan, sumberDari:sumberDari, tanggalDari:tanggalDari,
           parseAr:parseAr, parseRps:parseRps, parseExc:parseExc, parseSalesBook:parseSalesBook, detectDate:detectDate, fromLines:fromLines, LABEL:LABEL};
 })();
 
@@ -2316,6 +2474,7 @@ function imporEsc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(
 function imporRp(n){ return 'Rp '+Math.round(n).toLocaleString('id-ID'); }
 
 function imporToggle(){
+  var pp = sessionStorage.getItem('impor_pass'); var ap = document.getElementById('args2Pass'); if(pp && ap && !ap.value) ap.value = pp;
   var b = document.getElementById('imporBody'), s = document.getElementById('stImpor');
   var buka = b.style.display === 'none';
   b.style.display = buka ? 'block' : 'none'; s.textContent = buka ? '▴' : '▾';
@@ -2397,6 +2556,69 @@ async function imporCekOtomatis(timpa){
       (d.data.mtd != null ? '<br>Sales MTD mengikuti angka resmi dari file ('+imporRp(d.data.mtd)+').' : '')+
       '<br><a href="#" onclick="imporCekOtomatis(true); return false;" style="color:var(--accent);font-weight:700">Isi ulang semua dari file</a></div>';
   }catch(e){}
+}
+
+// ================================================================
+// ARGS2 (salesman): AR Aging Detail -> POD otomatis (hanya kode sendiri, wajib Password Upload)
+// ================================================================
+function args2Tgl(iso){ var p = String(iso||'').split('-'); return p.length===3 ? p[2]+'/'+p[1]+'/'+p[0] : ''; }
+function args2Status(html, warna){ var s = document.getElementById('args2Status'); s.style.display = html ? 'block' : 'none'; s.style.color = warna || 'var(--muted)'; s.innerHTML = html; }
+
+async function args2Pilih(files){
+  var f = files && files[0]; if(!f) return;
+  var pass = document.getElementById('args2Pass').value.trim() || sessionStorage.getItem('impor_pass') || '';
+  if(!pass){ args2Status('Isi Password Upload dari supervisor dulu.', '#d97706'); return; }
+  try{
+    args2Status('Memeriksa password...');
+    var r = await fetch(GAS_URL, {method:'POST', body:JSON.stringify({action:'impor_cek_upload', upload_pass:pass})});
+    var d = await r.json();
+    if(!d.ok){ args2Status(imporEsc(d.msg || 'Password Upload salah'), '#dc2626'); return; }
+    sessionStorage.setItem('impor_pass', pass);
+    args2Status('Membaca ARGS2...');
+    var res = await ImporCore.bacaArgs2(f, pilihanKode);
+    if(!res.ada){ args2Status('Kode '+imporEsc(pilihanKode)+' tidak ditemukan di file ARGS2 ini.', '#dc2626'); return; }
+    var pod = ImporCore.podDariArgs2(res, {sertakanCurrent: document.getElementById('args2Cur').checked});
+    args2Terapkan(pod, res);
+  }catch(e){ args2Status('Gagal: '+imporEsc(e.message || e), '#dc2626'); }
+}
+
+function args2Terapkan(pod, res){
+  document.querySelectorAll('#podList .pod-row[data-args2]').forEach(function(r){ r.remove(); });   // ganti hasil ARGS2 sebelumnya; isian manual tetap
+  pod.sort(function(a,b){ return a.kode < b.kode ? -1 : a.kode > b.kode ? 1 : (a.due < b.due ? -1 : a.due > b.due ? 1 : 0); });
+  pod.forEach(addPodArgs);
+  var emp = document.getElementById('podEmpty'); if(emp) emp.style.display = pod.length ? 'none' : '';
+  updatePodCount();
+  var total = pod.reduce(function(a,x){ return a + x.total; }, 0), toko = {};
+  pod.forEach(function(x){ toko[x.kode] = 1; });
+  var msg = pod.length
+    ? '✓ ARGS2 per '+args2Tgl(res.asOf || res.cetak)+': <strong>'+Object.keys(toko).length+' outlet</strong> ('+pod.length+' invoice), total Rp '+fmtAngka(Math.round(total))+' — masuk ke POD di bawah.'
+    : '✓ ARGS2 terbaca. Tidak ada tagihan jatuh tempo untuk kode '+imporEsc(pilihanKode)+'.';
+  var tgl = document.getElementById('tanggal').value, ref = res.asOf || res.cetak;
+  if(tgl && ref && Math.abs((new Date(tgl) - new Date(ref)) / 86400000) > 1)
+    msg += '<br><span style="color:#d97706">Perhatian: data ARGS2 per '+args2Tgl(ref)+', sedangkan tanggal laporan '+args2Tgl(tgl)+'.</span>';
+  args2Status(msg, 'var(--text)');
+}
+
+function addPodArgs(o){
+  podCounter++;
+  var id = podCounter, list = document.getElementById('podList'), row = document.createElement('div');
+  row.className = 'pod-row'; row.id = 'pod_row_'+id; row.setAttribute('data-args2', '1');
+  row.dataset.kode = o.kode; row.dataset.order = o.order; row.dataset.due = o.due; row.dataset.invoice = o.invoice || '';
+  row.dataset.b = JSON.stringify(o.b); row.dataset.cur = String(o.cur);
+  var lbl = ['1-7','8-30','31-60','61-90','91-360','>360'], chips = '';
+  o.b.forEach(function(v,i){ if(v) chips += '<span style="display:inline-block;margin:2px 4px 0 0;padding:2px 7px;border-radius:6px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);font-size:10px;font-weight:700;color:var(--orange)">'+lbl[i]+': '+fmtAngka(v)+'</span>'; });
+  if(!chips && o.cur) chips = '<span style="display:inline-block;margin:2px 4px 0 0;padding:2px 7px;border-radius:6px;background:rgba(59,130,246,.1);font-size:10px;font-weight:700;color:var(--accent)">Belum jatuh tempo: '+fmtAngka(o.cur)+'</span>';
+  var ket = 'Order '+args2Tgl(o.order)+' · JT '+args2Tgl(o.due);
+  row.innerHTML = '<span class="pod-row-num">#'+id+'</span>'+
+    '<button class="pod-del" onclick="delPodRow('+id+')">x</button>'+
+    '<div class="pod-row-fields">'+
+      '<input class="pod-inp" id="pod_toko_'+id+'" value="'+imporEsc(o.nama)+'" readonly>'+
+      '<input class="pod-inp rp-inp" id="pod_jml_'+id+'" type="number" value="'+Math.round(o.total/1000)+'" readonly>'+
+    '</div>'+
+    '<div style="font-size:11px;color:var(--muted2);line-height:1.6;margin-bottom:4px">Kode <strong>'+imporEsc(o.kode)+'</strong> · '+ket+'</div>'+
+    '<div style="margin-bottom:6px">'+chips+'</div>'+
+    '<input class="pod-inp" id="pod_ket_'+id+'" value="'+imporEsc(ket)+'" style="width:100%">';
+  list.appendChild(row);
 }
 </script>
 </body>

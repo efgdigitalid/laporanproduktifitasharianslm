@@ -704,7 +704,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16
 </div>
 
 <script>
-var GAS_URL = 'https://script.google.com/macros/s/AKfycbwdkyMUmZvhyP73zzm6dEsosemmR1_LPfJki_kQhF_K9aVNmeAph2FcERbBOpqCvFiz/exec';
+var GAS_URL = 'https://script.google.com/macros/s/AKfycbyiQm4E5tA4480gGsr4igPpb9vyfo2QTTYYp0homSLmBTazvxf5O7jy-du9oQsEBDWZ/exec';
 
 var KODE      = ['S005','S016','S017','S018','S019','S120','S121'];
 var HARI_NAMA = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -2119,7 +2119,7 @@ var ImporCore = (function(){
   var LIB = { pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
               pdfWorker:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
               xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js' };
-  var LABEL = { ar:'AR Aging', rps:'RPS', exc:'Exc VAT' };
+  var LABEL = { ar:'AR Aging', rps:'RPS', exc:'Exc VAT', args2:'ARGS2' };
   var workerUrl = null, memuat = {};
 
   function muatScript(src){
@@ -2317,6 +2317,13 @@ var ImporCore = (function(){
     return g.sort(function(a,b){ return b.y-a.y; }).map(function(r){ return {items:r.items.sort(function(a,b){ return a[0]-b[0]; })}; });
   }
 
+  function adalahJudulArgs2(l){ return /AR\s*AGING\s*SCHEDULE\s*DETAIL\s*BY\s*INVOICE/i.test(l.items.map(function(i){ return i[1]; }).join(' ')); }
+  // semua salesman dalam 1 file ARGS2 (dipakai supervisor)
+  function parseArgs2Semua(lines, codes){
+    var perKode = {}, asOf = '', cetak = '';
+    codes.forEach(function(k){ var r = parseArgs2(lines, k); if(!asOf) asOf = r.asOf; if(!cetak) cetak = r.cetak; if(r.ada) perKode[k] = r; });
+    return {perKode:perKode, asOf:asOf, cetak:cetak};
+  }
   function parseArgs2(lines, kode){
     var res = {ada:false, nama:'', asOf:'', cetak:'', rows:[], sub:null, dilewati:0};
     var cur = null, xAddr = 132, xNum = 560, xOrderRef = 269;
@@ -2400,7 +2407,7 @@ var ImporCore = (function(){
     if(((f.name.split('.').pop()||'').toLowerCase()) !== 'pdf') throw new Error('ARGS2 harus berupa file PDF');
     var lines = await pdfReadItems(f);
     if(!lines.length) throw new Error('PDF tidak berisi teks (hasil scan belum didukung)');
-    if(!lines.some(function(l){ return /AR\s*AGING\s*SCHEDULE\s*DETAIL\s*BY\s*INVOICE/i.test(l.items.map(function(i){ return i[1]; }).join(' ')); }))
+    if(!lines.some(adalahJudulArgs2))
       throw new Error('Ini bukan laporan ARGS2 (AR Aging Schedule Detail By Invoice)');
     return parseArgs2(lines, kode);
   }
@@ -2424,12 +2431,22 @@ var ImporCore = (function(){
 
   // baca maksimal 3 file sekaligus; hasil dikelompokkan per jenis (ar / rps / exc)
   async function bacaBanyak(files, opt){
-    var fl = Array.prototype.slice.call(files).filter(Boolean).slice(0,3), batch = {}, notes = [];
+    var fl = Array.prototype.slice.call(files).filter(Boolean).slice(0,4), batch = {}, notes = [];
     var ctx = {codes:(opt.codes||[]).filter(Boolean), rpsDef:opt.rpsDef||30, foto:opt.foto};
     var sel = fl.length>1 ? 'auto' : (opt.sel||'auto');
     for(var i=0;i<fl.length;i++){
       var f = fl[i]; if(opt.onStatus) opt.onStatus('Membaca '+(i+1)+' dari '+fl.length+': '+f.name+'...');
       try{
+        if(((f.name.split('.').pop()||'').toLowerCase()) === 'pdf'){          // ARGS2 (detail per invoice) dikenali dari judulnya
+          var its = null; try{ its = await pdfReadItems(f); }catch(e0){}
+          if(its && its.some(adalahJudulArgs2)){
+            var inf = parseArgs2Semua(its, ctx.codes);
+            if(batch.args2) notes.push('Ada dua file ARGS2, dipakai '+f.name+'.');
+            batch.args2 = {jenis:'args2', tgl:(inf.cetak||inf.asOf), asOf:inf.asOf, cetak:inf.cetak, perKode:inf.perKode, found:{}, anon:[], src:f.name};
+            notes.push('ARGS2: '+Object.keys(inf.perKode).length+' salesman terbaca dari '+f.name+'.');
+            continue;
+          }
+        }
         var res = await bacaFile(f, sel, ctx);
         if(res.note) notes.push(res.note);
         if(batch[res.jenis]) notes.push('Ada dua file '+LABEL[res.jenis]+', dipakai '+f.name+'.');
@@ -2460,9 +2477,9 @@ var ImporCore = (function(){
     return map;
   }
   function sumberDari(batch){ return ['ar','rps','exc'].filter(function(j){ return batch[j]; }).join(','); }
-  function tanggalDari(batch){ var t = ''; ['ar','rps','exc'].forEach(function(j){ if(!t && batch[j] && batch[j].tgl) t = batch[j].tgl; }); return t; }
+  function tanggalDari(batch){ var t = ''; ['ar','rps','exc','args2'].forEach(function(j){ if(!t && batch[j] && batch[j].tgl) t = batch[j].tgl; }); return t; }
 
-  return {parseArgs2:parseArgs2, podDariArgs2:podDariArgs2, bacaArgs2:bacaArgs2, kelompokBaris:kelompokBaris, tglArgs:tglArgs, bacaFoto:bacaFoto, buatPrompt:buatPrompt, bacaBanyak:bacaBanyak, bacaFile:bacaFile, gabungkan:gabungkan, sumberDari:sumberDari, tanggalDari:tanggalDari,
+  return {parseArgs2Semua:parseArgs2Semua, parseArgs2:parseArgs2, podDariArgs2:podDariArgs2, bacaArgs2:bacaArgs2, kelompokBaris:kelompokBaris, tglArgs:tglArgs, bacaFoto:bacaFoto, buatPrompt:buatPrompt, bacaBanyak:bacaBanyak, bacaFile:bacaFile, gabungkan:gabungkan, sumberDari:sumberDari, tanggalDari:tanggalDari,
           parseAr:parseAr, parseRps:parseRps, parseExc:parseExc, parseSalesBook:parseSalesBook, detectDate:detectDate, fromLines:fromLines, LABEL:LABEL};
 })();
 
@@ -2510,6 +2527,7 @@ async function imporPilihFile(files){
     var res = await ImporCore.bacaBanyak(files, {codes:[pilihanKode], rpsDef:30, kodeDefault:pilihanKode, foto:imporFotoServer, onStatus:function(t){ st.textContent = t; }});
     var row = ImporCore.gabungkan(res.batch)[pilihanKode];
     var notes = res.notes.slice();
+    if(res.batch.args2) notes.push('File ARGS2 diupload lewat kartu ARGS2 pada bagian Collection (OD).');
     if(!row){ st.textContent = ''; notes.push('Tidak ada data untuk kode Anda ('+pilihanKode+') di file ini.'); cat.innerHTML = notes.map(imporEsc).join('<br>'); return; }
     var tglFile = ImporCore.tanggalDari(res.batch);
     if(tglFile && tglFile !== tgl){

@@ -926,7 +926,7 @@ function loadMTDKemarin(){
       if(akumulasiLaporan > maxWajar) akumulasiLaporan = 0;
 
       // ytdKumulatifKemarin = historis supervisor + akumulasi dari DATA_LAPORAN
-      ytdKumulatifKemarin = ytdKumHistoris + akumulasiLaporan;
+      ytdKumulatifKemarin = 0;                  // YTD kumulatif dihapus; yang dipakai hanya YTD bulan ini
 
       // Sanity check final
       if(ytdKumulatifKemarin > maxWajar * 2) ytdKumulatifKemarin = ytdKumHistoris;
@@ -1204,7 +1204,7 @@ function setupForm(d){
     if(t.item_target) document.getElementById('item_target').value = t.item_target;
 
     // Target MTD Kum = auto akumulasi (Historis + Target Month dari sheet)
-    var mtdKumTgt = parseN(t.mtd_kum_target);
+    var mtdKumTgt = 0;                       // fitur MTD Kum historis sudah dihapus
     mtdKumTarget = mtdKumTgt;
     var elMTDKum = document.getElementById('sales_tgt_mtd_kum');
     if(elMTDKum) elMTDKum.value = mtdKumTgt > 0 ? fmtAngka(Math.round(mtdKumTgt)) : '';
@@ -1216,15 +1216,14 @@ function setupForm(d){
     if(elYTDBulan) elYTDBulan.value = ytdBulanTgt > 0 ? fmtAngka(Math.round(ytdBulanTgt)) : '';
 
     // Target YTD Kum = col J + col I (auto dari server)
-    growthYTDTarget = parseN(t.growth_ytd_target);
+    growthYTDTarget = 0;                       // fitur YTD kumulatif sudah dihapus (Target YTD Bulan Ini tetap)
 
     // Growth YTD Kum Historis = bulan-bulan sebelum sistem (dari supervisor)
     // Growth YTD Kum Historis - validasi ketat, hanya pakai jika < 100 miliar
-    var rawHist = parseN(t.ytd_kum_historis);
-    ytdKumHistoris = (rawHist > 0 && rawHist < 100000000000) ? rawHist : 0;
+    ytdKumHistoris = 0;
 
     // Bulan Mulai Laporan - filter akumulasi DATA_LAPORAN
-    bulanMulaiLaporan = String(t.bulan_mulai_laporan||'').trim(); // format yyyy-MM
+    bulanMulaiLaporan = '';
 
     calcSales();
   }
@@ -1606,7 +1605,7 @@ function submitForm(){
     item_mtd_val:v('item_mtd_val'),
     item_mtd_info:v('item_mtd_info'),
     sales_tgt_month:    String(tgtM),
-    sales_tgt_ytd_month:String(tgtYTDKum),
+    sales_tgt_ytd_month:'',
     sales_hari_siklus:  v('sales_hari_siklus'),
     sales_tgt_day:      String(tgtDay),
     sales_hi_val:       String(sHi),
@@ -1615,8 +1614,8 @@ function submitForm(){
     sales_mtd_pct:      mtdPct,
     sales_ytd_val:      String(sYTD),
     sales_ytd_pct:      ytdPct,
-    sales_ytd_kum_val:  String(ytdKum),
-    sales_ytd_kum_pct:  ytdKumPct,
+    sales_ytd_kum_val:  '',
+    sales_ytd_kum_pct:  '',
     od_target:    String(odTgt),
     od_realisasi: String(odReal),
     od_collection:odColl,

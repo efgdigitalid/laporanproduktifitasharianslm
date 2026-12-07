@@ -406,6 +406,14 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16
       <div class="dfield"><label>Tanggal</label><input type="date" id="tanggal" onchange="updateHariFromTanggal()"></div>
     </div>
 
+    <!-- ══ LINK LAPORAN COLLECTION ══ -->
+    <a id="linkCollectionForm" href="https://efgdigitalid.github.io/Laporancollectionharianslm3/" target="_blank" rel="noopener"
+      style="display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:13px 14px;background:var(--card);border:1.5px solid var(--border);border-radius:14px;text-decoration:none;color:var(--text)">
+      <span style="font-size:26px">💵</span>
+      <span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:800">Laporan Collection Harian</span><span style="display:block;font-size:11px;color:var(--muted2);margin-top:2px">Giro, transfer, QRIS &amp; tunai — login sendiri</span></span>
+      <span style="font-size:12px;font-weight:800;color:var(--accent);white-space:nowrap">Buka ↗</span>
+    </a>
+
     <!-- ══ IMPOR / UPLOAD FILE ══ -->
     <div id="imporAutoInfo"></div>
     <div class="sec" id="secImpor">
@@ -672,6 +680,12 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16
     <h2>Laporan Terkirim!</h2>
     <p>Data berhasil tersimpan.<br>Terima kasih 🙏</p>
 
+    <!-- Lanjut ke Laporan Collection -->
+    <a id="linkCollectionOk" href="https://efgdigitalid.github.io/Laporancollectionharianslm3/" target="_blank" rel="noopener"
+      style="display:block;width:100%;margin-top:16px;padding:13px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;border-radius:12px;font-family:var(--font);font-size:13px;font-weight:700;text-align:center;text-decoration:none;letter-spacing:.5px;box-sizing:border-box">
+      💵 Lanjut isi Laporan Collection ↗
+    </a>
+
     <!-- Tombol Generate WA -->
     <button onclick="genWASalesman()"
       style="display:block;width:100%;margin-top:16px;padding:13px;
@@ -704,7 +718,8 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16
 </div>
 
 <script>
-var GAS_URL = 'https://script.google.com/macros/s/AKfycbwdkyMUmZvhyP73zzm6dEsosemmR1_LPfJki_kQhF_K9aVNmeAph2FcERbBOpqCvFiz/exec';
+var GAS_URL = 'https://script.google.com/macros/s/AKfycbyiQm4E5tA4480gGsr4igPpb9vyfo2QTTYYp0homSLmBTazvxf5O7jy-du9oQsEBDWZ/exec';
+var COLLECTION_URL = 'https://efgdigitalid.github.io/Laporancollectionharianslm3/';   // satu link Laporan Collection (sama dengan dashboard supervisor)
 
 var KODE      = ['S005','S016','S017','S018','S019','S120','S121'];
 var HARI_NAMA = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -2637,6 +2652,8 @@ function addPodArgs(o){
     '<input class="pod-inp" id="pod_ket_'+id+'" value="'+imporEsc(ket)+'" style="width:100%">';
   list.appendChild(row);
 }
+
+(function(){ ['linkCollectionForm','linkCollectionOk'].forEach(function(id){ var a = document.getElementById(id); if(a) a.href = COLLECTION_URL; }); })();
 </script>
 </body>
 </html>

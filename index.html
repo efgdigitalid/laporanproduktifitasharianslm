@@ -143,6 +143,8 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16
 .pod-inp:focus{border-color:var(--red)}
 .pod-inp::placeholder{color:var(--muted);font-size:11px}
 .pod-inp.rp-inp{font-weight:700;color:var(--orange)}
+.pod-row.pod-err{border-color:var(--red);box-shadow:0 0 0 2px rgba(239,68,68,.18)}
+.pod-inp.ket-err{border-color:var(--red);background:rgba(239,68,68,.07)}
 .pod-del{position:absolute;top:8px;right:10px;background:rgba(239,68,68,.1);
   border:1px solid rgba(239,68,68,.2);border-radius:6px;color:var(--red);
   font-size:11px;cursor:pointer;padding:3px 8px;font-family:var(--font)}
@@ -274,6 +276,8 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16
           style="background:var(--accent);color:#fff;font-weight:800">OK ✓</button>
       </div>
       <div class="err-msg" id="errPin" style="text-align:center">PIN salah. Coba lagi.</div>
+      <div style="text-align:center;margin-top:12px"><a href="#" id="lupaPin" onclick="lupaPin(event)" style="font-size:12px;color:var(--accent);font-weight:700;text-decoration:none">Lupa PIN?</a></div>
+      <div id="lupaPinInfo" style="display:none;margin-top:8px;padding:10px 12px;border-radius:10px;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);font-size:11px;line-height:1.6;color:#334155;text-align:left">PIN tidak bisa dilihat, hanya bisa <strong>direset oleh supervisor</strong> (menu Salesman → Reset PIN). WhatsApp ke supervisor sudah disiapkan; kirim lalu tunggu PIN baru 6 angka.</div>
       <!-- Ganti PIN toggle -->
       <button onclick="toggleGantiPin()"
         style="width:100%;margin-top:12px;padding:9px;background:transparent;
@@ -411,6 +415,13 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16
       style="display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:13px 14px;background:var(--card);border:1.5px solid var(--border);border-radius:14px;text-decoration:none;color:var(--text)">
       <span style="font-size:26px">💵</span>
       <span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:800">Laporan Collection Harian</span><span style="display:block;font-size:11px;color:var(--muted2);margin-top:2px">Giro, transfer, QRIS &amp; tunai — login sendiri</span></span>
+      <span style="font-size:12px;font-weight:800;color:var(--accent);white-space:nowrap">Buka ↗</span>
+    </a>
+
+    <a id="linkDistribusiForm" href="https://efgdigitalid.github.io/laporandistribusi/" target="_blank" rel="noopener"
+      style="display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:13px 14px;background:var(--card);border:1.5px solid var(--border);border-radius:14px;text-decoration:none;color:var(--text)">
+      <span style="font-size:26px">📦</span>
+      <span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:800">Laporan Distribusi</span><span style="display:block;font-size:11px;color:var(--muted2);margin-top:2px">Distribusi, redistribusi &amp; produk drive — login sendiri</span></span>
       <span style="font-size:12px;font-weight:800;color:var(--accent);white-space:nowrap">Buka ↗</span>
     </a>
 
@@ -718,8 +729,10 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16
 </div>
 
 <script>
-var GAS_URL = 'https://script.google.com/macros/s/AKfycbwdkyMUmZvhyP73zzm6dEsosemmR1_LPfJki_kQhF_K9aVNmeAph2FcERbBOpqCvFiz/exec';
+var GAS_URL = 'https://script.google.com/macros/s/AKfycbyuo5xjbzLLt_y3TkPvm97D6Q3f2Zp1SNxgAneQ2byPV9QUISdrNCpCM3DqVbtFqOfZ/exec';
 var COLLECTION_URL = 'https://efgdigitalid.github.io/Laporancollectionharianslm3/';   // satu link Laporan Collection (sama dengan dashboard supervisor)
+var DISTRIBUSI_URL = 'https://efgdigitalid.github.io/laporandistribusi/';   // Laporan Distribusi / Redistribusi / Produk Drive
+var WA_SUPERVISOR = '';   // opsional: nomor WhatsApp supervisor format 62812xxxx (kosong = pilih kontak sendiri)
 
 var KODE      = ['S005','S016','S017','S018','S019','S120','S121'];
 var HARI_NAMA = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -1570,6 +1583,12 @@ function submitForm(){
   var tgl=v('tanggal');
   if(!tgl){ var e=document.getElementById('errForm'); e.classList.add('show'); setTimeout(function(){ e.classList.remove('show'); },3000); return; }
   if(!hariSiklusLocked && n('sales_hari_siklus')<=0){ alert('Hari Siklus wajib diisi dan disimpan terlebih dahulu!'); return; }
+  var podKosong = podKetKosong();
+  if(podKosong.length){
+    tandaiPodKosong(podKosong);
+    alert('Keterangan POD wajib diisi untuk '+podKosong.length+' outlet (kotak merah). Laporan belum bisa dibuat.');
+    return;
+  }
 
   setLoader('Menyimpan laporan...');
   document.getElementById('btnSubmit').disabled=true;
@@ -2078,10 +2097,32 @@ function addPodRow(){
     '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">'+
       '<span style="font-size:9px;color:var(--orange);background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);padding:2px 6px;border-radius:6px;white-space:nowrap">ribuan Rp</span>'+
     '</div>'+
-    '<input class="pod-inp" id="pod_ket_'+id+'" placeholder="Keterangan (opsional)" style="width:100%">';
+    '<input class="pod-inp" id="pod_ket_'+id+'" placeholder="Keterangan * wajib diisi" maxlength="120" oninput="this.classList.remove(\'ket-err\')" style="width:100%">';
   list.appendChild(row);
   updatePodCount();
   document.getElementById('pod_toko_'+id).focus();
+}
+// Keterangan POD WAJIB diisi untuk setiap outlet (manual maupun hasil ARGS2)
+function podKetKosong(){
+  var kosong = [];
+  document.querySelectorAll('#podList .pod-row').forEach(function(row){
+    var id = row.id.replace('pod_row_','');
+    var toko = ((document.getElementById('pod_toko_'+id)||{}).value||'').trim();
+    var jml  = ((document.getElementById('pod_jml_'+id)||{}).value||'');
+    var ket  = ((document.getElementById('pod_ket_'+id)||{}).value||'').trim();
+    if((toko || jml) && !ket) kosong.push(id);
+  });
+  return kosong;
+}
+function tandaiPodKosong(ids){
+  document.querySelectorAll('#podList .pod-row').forEach(function(r){ r.classList.remove('pod-err'); });
+  ids.forEach(function(id){
+    var r = document.getElementById('pod_row_'+id), k = document.getElementById('pod_ket_'+id);
+    if(r) r.classList.add('pod-err'); if(k) k.classList.add('ket-err');
+  });
+  var pertama = document.getElementById('pod_row_'+ids[0]);
+  if(pertama && pertama.scrollIntoView) pertama.scrollIntoView({block:'center', behavior:'smooth'});
+  var kp = document.getElementById('pod_ket_'+ids[0]); if(kp && kp.focus) setTimeout(function(){ kp.focus(); }, 350);
 }
 function delPodRow(id){
   var row=document.getElementById('pod_row_'+id); if(row) row.remove();
@@ -2643,17 +2684,25 @@ function addPodArgs(o){
   var ket = 'Order '+args2Tgl(o.order)+' · JT '+args2Tgl(o.due);
   row.innerHTML = '<span class="pod-row-num">#'+id+'</span>'+
     '<button class="pod-del" onclick="delPodRow('+id+')">x</button>'+
-    '<div class="pod-row-fields">'+
-      '<input class="pod-inp" id="pod_toko_'+id+'" value="'+imporEsc(o.nama)+'" readonly>'+
+    '<input class="pod-inp" id="pod_toko_'+id+'" value="'+imporEsc(o.nama)+'" readonly style="width:100%;margin-bottom:6px;padding-right:42px">'+
+    '<div style="display:grid;grid-template-columns:96px 1fr;gap:6px;margin-bottom:6px">'+
       '<input class="pod-inp rp-inp" id="pod_jml_'+id+'" type="number" value="'+Math.round(o.total/1000)+'" readonly>'+
+      '<input class="pod-inp" id="pod_ket_'+id+'" placeholder="Keterangan * wajib diisi" maxlength="120" oninput="this.classList.remove(\'ket-err\')">'+
     '</div>'+
     '<div style="font-size:11px;color:var(--muted2);line-height:1.6;margin-bottom:4px">Kode <strong>'+imporEsc(o.kode)+'</strong> · '+ket+'</div>'+
-    '<div style="margin-bottom:6px">'+chips+'</div>'+
-    '<input class="pod-inp" id="pod_ket_'+id+'" value="'+imporEsc(ket)+'" style="width:100%">';
+    '<div>'+chips+'</div>';
   list.appendChild(row);
 }
 
 (function(){ ['linkCollectionForm','linkCollectionOk'].forEach(function(id){ var a = document.getElementById(id); if(a) a.href = COLLECTION_URL; }); })();
+
+function lupaPin(e){
+  if(e) e.preventDefault();
+  var info = document.getElementById('lupaPinInfo'); if(info) info.style.display = 'block';
+  var teks = 'Halo, saya lupa PIN laporan harian.\nKode salesman saya: '+(pilihanKode||'-')+'.\nMohon dibantu reset PIN. Terima kasih.';
+  window.open('https://wa.me/'+String(WA_SUPERVISOR||'').replace(/\D/g,'')+'?text='+encodeURIComponent(teks), '_blank');
+}
+(function(){ var d = document.getElementById('linkDistribusiForm'); if(d) d.href = DISTRIBUSI_URL; })();
 </script>
 </body>
 </html>

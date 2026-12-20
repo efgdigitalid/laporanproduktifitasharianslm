@@ -1587,6 +1587,7 @@ function calcOD(){
   var odVal  = (target > 0 || real > 0) ? target - real : 0;      // negatif = pembayaran melebihi target (boleh)
   document.getElementById('od_value').value = (target > 0 || real > 0) ? fmtAngka(Math.round(odVal/1000)) : '';
   setPct('od_overdue', odVal, target);
+  (function(){ var e=document.getElementById('od_overdue'); if(e){ var p=parseFloat(e.value); var bad=!isNaN(p)&&p>2; e.style.color=bad?'#991b1b':''; e.style.fontWeight=bad?'800':''; } })();
   if(target||real){
     var cp = target > 0 ? ((real/target)*100).toFixed(1) : '-';
     setSecSt('secOD','stOD','ok');
